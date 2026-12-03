@@ -15,3 +15,9 @@ agent_memory/
 capstone_memory/
 out/
 *.jsonl
+
+.env
+chroma_db/
+capstone_memory/
+agent_memory/
+

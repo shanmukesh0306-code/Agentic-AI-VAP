@@ -22,7 +22,13 @@ except ImportError:
 DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b"
 
 
-def _llm_decide(goal: str, trace: list[dict], precedents: list[dict]) -> dict:
+def _llm_decide(
+    goal: str,
+    trace: list[dict],
+    precedents: list[dict],
+    step: int | None = None,
+    papers_rel: str = "data/paper_abstracts.json",
+) -> dict:
     load_dotenv()
     key = os.environ.get("GROQ_API_KEY", "").strip()
     if not key or key == "gsk_replace_with_your_real_key":
@@ -36,8 +42,9 @@ def _llm_decide(goal: str, trace: list[dict], precedents: list[dict]) -> dict:
                 "content": (
                     "Output ONLY a single raw JSON object starting with '{' and ending with '}'. "
                     "Never write text outside JSON. "
-                    'Schema: {"thought": "...", "tool": "list_dir|read_papers|query_standards|write_report|FINAL_ANSWER", "args": {...}}. '
-                    "Tools: list_dir(directory), read_papers(filepath), query_standards(query_text), write_report(filepath, content), FINAL_ANSWER(). "
+                    'Schema: {"thought": "...", "tool": "list_dir|read_papers|query_standards|write_report|rank_pareto_papers|filter_by_hardware_budget|FINAL_ANSWER", "args": {...}}. '
+                    "Tools: list_dir(directory), read_papers(filepath), query_standards(query_text), write_report(filepath, content), "
+                    "rank_pareto_papers(filepath), filter_by_hardware_budget(max_sram_kb, max_power_mw, max_latency_ms, min_f1, filepath), FINAL_ANSWER(). "
                     "Use relative workspace paths (e.g. 'data', 'out/research_report.md') and keep report under 150 words."
                 ),
             },
@@ -50,27 +57,38 @@ def _llm_decide(goal: str, trace: list[dict], precedents: list[dict]) -> dict:
     if "qwen" in model.lower():
         payload["reasoning_effort"] = "none"
     resp = None
-    for attempt in range(4):
-        req_body = dict(payload)
-        if attempt >= 1 and resp is not None and resp.status_code == 400:
-            req_body["messages"] = payload["messages"] + [
-                {"role": "user", "content": "Return ONLY a valid JSON object starting with '{'. No prose."}
-            ]
-            req_body["max_tokens"] = 700
-        resp = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json=req_body,
-            timeout=30,
-        )
-        if resp.status_code not in (400, 429) or attempt == 3:
-            break
-        wait_s = min(float(resp.headers.get("Retry-After", 4 * (attempt + 1))), 25.0) if resp.status_code == 429 else 1.0
-        time.sleep(wait_s)
-    resp.raise_for_status()
-    raw = resp.json()["choices"][0]["message"]["content"].strip()
-    start, end = raw.find("{"), raw.rfind("}")
-    return json.loads(raw[start : end + 1] if start != -1 and end > start else raw)
+    try:
+        for attempt in range(4):
+            req_body = dict(payload)
+            if attempt >= 1 and resp is not None and resp.status_code == 400:
+                req_body["messages"] = payload["messages"] + [
+                    {"role": "user", "content": "Return ONLY a valid JSON object starting with '{'. No prose."}
+                ]
+                req_body["max_tokens"] = 700
+            resp = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json=req_body,
+                timeout=30,
+            )
+            if resp.status_code not in (400, 429) or attempt == 3:
+                break
+            if resp.status_code == 429:
+                try:
+                    retry_after = float(resp.headers.get("Retry-After", 4 * (attempt + 1)))
+                except (TypeError, ValueError):
+                    retry_after = float(4 * (attempt + 1))
+                wait_s = min(max(0.0, retry_after), 25.0)
+            else:
+                wait_s = 1.0
+            time.sleep(wait_s)
+        resp.raise_for_status()
+        raw = resp.json()["choices"][0]["message"]["content"].strip()
+        start, end = raw.find("{"), raw.rfind("}")
+        return json.loads(raw[start : end + 1] if start != -1 and end > start else raw)
+    except requests.exceptions.HTTPError:
+        effective_step = step if step is not None else len(trace) + 1
+        return _mock_decide(effective_step, trace, precedents, papers_rel)
 
 
 def _mock_decide(step: int, trace: list[dict], precedents: list[dict], papers_rel: str) -> dict:
@@ -122,7 +140,11 @@ def run_agent(
     trace: list[dict] = []
     for step in range(1, max_steps + 1):
         t0 = time.perf_counter()
-        decision = _mock_decide(step, trace, precedents, papers_rel) if mock_llm else _llm_decide(goal, trace, precedents)
+        decision = (
+            _mock_decide(step, trace, precedents, papers_rel)
+            if mock_llm
+            else _llm_decide(goal, trace, precedents, step=step, papers_rel=papers_rel)
+        )
         tool = decision["tool"]
         args = decision.get("args", {})
         if tool == "FINAL_ANSWER":
@@ -163,4 +185,9 @@ if __name__ == "__main__":
     ap.add_argument("--papers", default="data/paper_abstracts.json")
     ap.add_argument("--mock-llm", action="store_true")
     args = ap.parse_args()
-    print(json.dumps(run_agent(args.goal, papers_rel=args.papers, mock_llm=args.mock_llm), indent=2))
+    result = run_agent(args.goal, papers_rel=args.papers, mock_llm=args.mock_llm)
+    print(json.dumps(result, indent=2))
+    report_path = Path(__file__).resolve().parent / "out" / "research_report.md"
+    if report_path.is_file():
+        print("\n--- out/research_report.md ---")
+        print(report_path.read_text(encoding="utf-8"))

@@ -1,5 +1,17 @@
 [
-  {"paper_id": "ECE-2025-101", "title": "Edge Quantized LoRa Anomaly Detector", "latency_ms": 14.2, "f1_score": 0.94, "status": "ok"},
-  {"paper_id": "ECE-2025-102", "title": "Zero-Feedback LLM Chain Study", "latency_ms": 480.0, "f1_score": 0.52, "status": "baseline_low_f1"},
-  {"paper_id": "ECE-2025-103", "title": "Closed-Loop Self-Healing Silicon Verifier", "latency_ms": 22.8, "f1_score": 0.96, "status": "ok"}
+  {"paper_id": "ECE-2025-101", "title": "Edge Quantized LoRa Anomaly Detector", "latency_ms": 14.2, "f1_score": 0.94, "sram_kb": 96, "power_mw": 48.5, "status": "ok"},
+  {"paper_id": "ECE-2025-102", "title": "Zero-Feedback LLM Chain Study", "latency_ms": 480.0, "f1_score": 0.52, "sram_kb": 1024, "power_mw": 890.0, "status": "baseline_low_f1"},
+  {"paper_id": "ECE-2025-103", "title": "Closed-Loop Self-Healing Silicon Verifier", "latency_ms": 22.8, "f1_score": 0.96, "sram_kb": 180, "power_mw": 112.0, "status": "ok"},
+  {"paper_id": "ECE-2025-104", "title": "INT8 CMSIS-NN ECG Arrhythmia Classifier on Cortex-M4", "latency_ms": 8.4, "f1_score": 0.91, "sram_kb": 64, "power_mw": 24.0, "status": "ok"},
+  {"paper_id": "ECE-2025-105", "title": "ESP32-S3 Vector-SIMD Acoustic Fault Sensor", "latency_ms": 11.5, "f1_score": 0.93, "sram_kb": 128, "power_mw": 62.0, "status": "ok"},
+  {"paper_id": "ECE-2025-106", "title": "Sub-10ms mmWave Radar Gesture Depthwise CNN", "latency_ms": 6.2, "f1_score": 0.89, "sram_kb": 48, "power_mw": 31.5, "status": "ok"},
+  {"paper_id": "ECE-2025-107", "title": "Binarized FPGA Bitstream Defect Detector", "latency_ms": 4.9, "f1_score": 0.87, "sram_kb": 210, "power_mw": 145.0, "status": "ok"},
+  {"paper_id": "ECE-2025-108", "title": "Structured-Pruned ViT for PCB Solder Inspection", "latency_ms": 41.0, "f1_score": 0.98, "sram_kb": 320, "power_mw": 215.0, "status": "over_hardware_budget"},
+  {"paper_id": "ECE-2025-109", "title": "Spiking Neural BMS State-of-Health Estimator", "latency_ms": 18.6, "f1_score": 0.92, "sram_kb": 72, "power_mw": 19.8, "status": "ok"},
+  {"paper_id": "ECE-2025-110", "title": "Knowledge-Distilled TinyML Vibration Monitor", "latency_ms": 12.9, "f1_score": 0.90, "sram_kb": 88, "power_mw": 38.0, "status": "ok"},
+  {"paper_id": "ECE-2025-111", "title": "Dynamic Early-Exit Keyword Spotting DSP Core", "latency_ms": 9.8, "f1_score": 0.92, "sram_kb": 112, "power_mw": 41.2, "status": "ok"},
+  {"paper_id": "ECE-2025-112", "title": "Multi-Modal Thermal + Current Edge Micro-Transformer", "latency_ms": 64.5, "f1_score": 0.97, "sram_kb": 512, "power_mw": 310.0, "status": "over_latency_and_sram"},
+  {"paper_id": "ECE-2025-113", "title": "Unverified LoRa PHY Channel Estimator", "latency_ms": "NaN", "f1_score": 0.88, "sram_kb": 90, "power_mw": 45.0, "status": "corrupt_latency"},
+  {"paper_id": "ECE-2025-114", "title": "Incomplete NPU Thermal Throttling Benchmark", "latency_ms": 27.4, "f1_score": null, "sram_kb": 140, "power_mw": 95.0, "status": "corrupt_f1"},
+  {"paper_id": "ECE-2025-115", "title": "Corrupted SRAM Footprint Telemetry Study", "latency_ms": 19.1, "f1_score": 0.86, "sram_kb": "NaN", "power_mw": null, "status": "corrupt_hw_metrics"}
 ]
